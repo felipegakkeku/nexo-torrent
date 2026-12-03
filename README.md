@@ -62,15 +62,16 @@ Medições executadas na suíte reproduzível em [scripts/benchmark.py](scripts/
 
 Pré-requisitos: **Python 3.13+** e **Node.js 20+** no Windows.
 
-1. Setup completo (venv Python, ícones Orbe NEXO Mineral, dependências da UI e Electron):
+1. Setup completo (venv Python, ícones Orbe NEXO Mineral, dependências da UI, Electron e launcher `NexoTorrent.exe`):
    ```powershell
    powershell -ExecutionPolicy Bypass -File .\scripts\setup.ps1
    ```
 2. Iniciar aplicativo desktop:
+   Abra diretamente pelo executável nativo `NexoTorrent.exe` (gerado no setup ou via `powershell -ExecutionPolicy Bypass -File .\scripts\build-launcher.ps1 -CreateShortcuts`), ou execute:
    ```powershell
    powershell -ExecutionPolicy Bypass -File .\scripts\start.ps1
    ```
-   Ou abra diretamente pelo launcher silencioso `NexoTorrent.vbs`.
+   Como alternativa de script silencioso, também há `NexoTorrent.vbs`.
 3. Modo desenvolvimento (hot reload da UI + Electron):
    ```powershell
    powershell -ExecutionPolicy Bypass -File .\scripts\dev.ps1

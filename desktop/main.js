@@ -189,7 +189,7 @@ async function startEngine() {
     if (stderrBuf.length > 4000) stderrBuf = stderrBuf.slice(-4000);
   });
 
-  const deadline = Date.now() + 15000;
+  const deadline = Date.now() + 25000;
   while (Date.now() < deadline) {
     if (engineProc.exitCode !== null) {
       throw new Error(`Motor encerrou prematuramente (código ${engineProc.exitCode}): ${stderrBuf}`);
@@ -280,7 +280,7 @@ function createMainWindow() {
     minHeight: 640,
     frame: false,
     backgroundColor: '#080909',
-    show: !IS_SMOKE_TEST,
+    show: false,
     icon: fs.existsSync(ICON_ICO) ? ICON_ICO : undefined,
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
@@ -307,6 +307,17 @@ function createMainWindow() {
     mainWindow.loadURL(devUrl);
   } else {
     mainWindow.loadFile(UI_INDEX);
+  }
+
+  if (!IS_SMOKE_TEST) {
+    let shownOnce = false;
+    const ensureShown = () => {
+      if (shownOnce || !mainWindow || mainWindow.isDestroyed()) return;
+      shownOnce = true;
+      focusMainWindow();
+    };
+    mainWindow.once('ready-to-show', ensureShown);
+    setTimeout(ensureShown, 2000);
   }
 
   if (IS_SMOKE_TEST) {

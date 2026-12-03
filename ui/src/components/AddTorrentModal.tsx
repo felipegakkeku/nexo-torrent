@@ -33,7 +33,8 @@ export function AddTorrentModal({
   const [inspect, setInspect] = useState<InspectTorrentResult | null>(null);
   const [selectedFiles, setSelectedFiles] = useState<boolean[]>([]);
   const [savePath, setSavePath] = useState(config.default_save_path);
-  const [useStaging, setUseStaging] = useState<boolean>(config.nvme_staging_enabled);
+  const [useStaging, setUseStaging] = useState<boolean>(false);
+  const [stagingTouched, setStagingTouched] = useState<boolean>(false);
   const [stagingReason, setStagingReason] = useState<string>('');
   const [sequential, setSequential] = useState(false);
   const [prioritizeEnds, setPrioritizeEnds] = useState(false);
@@ -72,14 +73,16 @@ export function AddTorrentModal({
       .checkStaging(savePath, size)
       .then((res) => {
         if (!active) return;
-        setUseStaging(res.use_staging);
+        if (!stagingTouched) {
+          setUseStaging(res.use_staging);
+        }
         setStagingReason(res.reason);
       })
       .catch(() => {});
     return () => {
       active = false;
     };
-  }, [savePath, inspect?.total_size]);
+  }, [savePath, inspect?.total_size, stagingTouched]);
 
   const driveLetter = savePath.trim().slice(0, 1).toUpperCase();
   const driveInfo = hardware?.drives.find((d) => d.drive.toUpperCase() === driveLetter);
@@ -114,7 +117,7 @@ export function AddTorrentModal({
         const added = await api.addMagnet({
           uri: magnetUri.trim(),
           save_path: savePath.trim(),
-          use_staging: useStaging,
+          use_staging: stagingTouched ? useStaging : undefined,
           sequential,
           prioritize_ends: prioritizeEnds,
           start_paused: startPaused,
@@ -130,7 +133,7 @@ export function AddTorrentModal({
         const added = await api.addTorrentFile({
           file,
           save_path: savePath.trim(),
-          use_staging: useStaging,
+          use_staging: stagingTouched ? useStaging : undefined,
           sequential,
           prioritize_ends: prioritizeEnds,
           start_paused: startPaused,
@@ -271,7 +274,10 @@ export function AddTorrentModal({
             <input
               type="checkbox"
               checked={useStaging}
-              onChange={(e) => setUseStaging(e.target.checked)}
+              onChange={(e) => {
+                setStagingTouched(true);
+                setUseStaging(e.target.checked);
+              }}
             />
           </div>
 

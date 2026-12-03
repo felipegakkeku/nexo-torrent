@@ -1,13 +1,16 @@
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
+$exePath = Join-Path $root 'NexoTorrent.exe'
 $vbsPath = Join-Path $root 'NexoTorrent.vbs'
 $iconPath = Join-Path $root 'desktop\assets\icon.ico'
 
-if (-not (Test-Path $vbsPath)) {
-  throw "Launcher nao encontrado em $vbsPath"
+if (Test-Path $exePath) {
+  $cmdStr = "`"$exePath`" `"%1`""
+} elseif (Test-Path $vbsPath) {
+  $cmdStr = "wscript.exe `"$vbsPath`" `"%1`""
+} else {
+  throw "Launcher nao encontrado em $exePath nem em $vbsPath"
 }
-
-$cmdStr = "wscript.exe `"$vbsPath`" `"%1`""
 
 # Protocolo magnet:
 $magnetBase = 'HKCU:\Software\Classes\magnet'

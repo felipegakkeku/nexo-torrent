@@ -19,3 +19,4 @@ tmp/
 .env
 .env.local
 desktop/.nexo-runtime.json
+NexoTorrent.exe

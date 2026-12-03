@@ -11,4 +11,4 @@ If WScript.Arguments.Count > 0 Then
 End If
 
 cmd = """" & electronExe & """ """ & desktopDir & """" & args
-objShell.Run cmd, 0, False
+objShell.Run cmd, 1, False

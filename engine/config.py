@@ -60,7 +60,7 @@ class AppConfig(BaseModel):
     upload_limit_kbps: int = Field(default=0, ge=0)
     max_active_downloads: int = Field(default=12, ge=1, le=100)
     max_active_seeds: int = Field(default=12, ge=0, le=100)
-    preallocate_files: bool = True
+    preallocate_files: bool = False
     minimize_to_tray: bool = True
     client_fingerprint: str = "NexoTorrent/1.1"
 

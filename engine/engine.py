@@ -25,6 +25,7 @@ from hardware import (
     HardwareInfo,
     classify_path_drive,
     detect_hardware,
+    detect_hardware_fast,
     refresh_drive_usage,
     should_use_staging,
 )
@@ -281,8 +282,9 @@ _STATE_LABELS = {
 class NexoTorrentEngine:
     def __init__(self, on_torrent_finished: Callable[[dict[str, Any]], None] | None = None) -> None:
         self._lock = threading.RLock()
+        self._stopped = False
         self.on_torrent_finished = on_torrent_finished
-        self.hw: HardwareInfo = detect_hardware()
+        self.hw: HardwareInfo = detect_hardware_fast()
         self.cfg: AppConfig = load_config()
         if not self.cfg.staging_path and self.hw.suggested_staging_path:
             self.cfg.staging_path = self.hw.suggested_staging_path
@@ -328,6 +330,34 @@ class NexoTorrentEngine:
 
         self.apply_config(self.cfg)
         self._restore_saved_torrents()
+        threading.Thread(
+            target=self._refresh_hardware_bg,
+            name="hw-probe",
+            daemon=True,
+        ).start()
+
+    def _refresh_hardware_bg(self) -> None:
+        try:
+            fresh_hw = detect_hardware(use_cache=False)
+        except Exception:
+            return
+        with self._lock:
+            if self._stopped:
+                return
+            old_bind = _resolve_interface_bind(self.cfg, self.hw)
+            self.hw = fresh_hw
+            if not self.cfg.staging_path and fresh_hw.suggested_staging_path:
+                self.cfg.staging_path = fresh_hw.suggested_staging_path
+                save_config(self.cfg)
+            new_bind = _resolve_interface_bind(self.cfg, fresh_hw)
+            if new_bind != old_bind:
+                listen_ifaces, outgoing_iface = new_bind
+                self.ses.apply_settings(
+                    {
+                        "listen_interfaces": listen_ifaces,
+                        "outgoing_interfaces": outgoing_iface,
+                    }
+                )
 
     def _load_meta(self) -> dict[str, dict[str, Any]]:
         if self.meta_path.exists():
@@ -449,6 +479,11 @@ class NexoTorrentEngine:
                 if not atp.save_path:
                     atp.save_path = self.cfg.default_save_path
                 Path(atp.save_path).mkdir(parents=True, exist_ok=True)
+                atp.storage_mode = (
+                    lt.storage_mode_t.storage_mode_allocate
+                    if self.cfg.preallocate_files
+                    else lt.storage_mode_t.storage_mode_sparse
+                )
                 handle = self.ses.add_torrent(atp)
                 st = handle.status()
                 meta = self._meta.get(ih, {})
@@ -1349,6 +1384,7 @@ class NexoTorrentEngine:
 
     def shutdown(self) -> None:
         with self._lock:
+            self._stopped = True
             self.ses.pause()
             self._process_alerts()
             pending = 0

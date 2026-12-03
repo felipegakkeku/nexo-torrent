@@ -23,4 +23,7 @@ Push-Location (Join-Path $root 'desktop')
 npm install
 Pop-Location
 
+Write-Host "5. Compilando launcher nativo NexoTorrent.exe..."
+& powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $PSScriptRoot 'build-launcher.ps1')
+
 Write-Host "Setup do Nexo Torrent concluido com sucesso."

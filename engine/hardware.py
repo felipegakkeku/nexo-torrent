@@ -6,11 +6,12 @@ import os
 import shutil
 import string
 import subprocess
+import time
 from pathlib import Path
 from typing import Literal
 from pydantic import BaseModel
 
-from config import AppConfig
+from config import AppConfig, get_cache_dir
 
 
 MediaType = Literal["NVMe", "SSD", "HDD", "Unknown"]
@@ -114,7 +115,7 @@ def _parse_link_mbps(link_str: str) -> int:
     return 0
 
 
-def _probe_windows_hardware() -> tuple[list[DriveInfo], list[NetworkInterfaceInfo]]:
+def _probe_windows_hardware(timeout: float = 12.0) -> tuple[list[DriveInfo], list[NetworkInterfaceInfo]]:
     ps_script = r"""
 $ErrorActionPreference = 'SilentlyContinue'
 $drives = @()
@@ -170,7 +171,7 @@ Get-NetAdapter | Where-Object { $_.Status -eq 'Up' } | ForEach-Object {
             ["powershell", "-NoProfile", "-NonInteractive", "-Command", ps_script],
             capture_output=True,
             text=True,
-            timeout=5,
+            timeout=timeout,
             creationflags=creation_flags,
         )
         if proc.returncode == 0 and proc.stdout.strip():
@@ -254,10 +255,56 @@ def suggest_staging_path(drives: list[DriveInfo]) -> str:
     return f"{best.drive}:\\NexoTorrentStaging"
 
 
-def detect_hardware() -> HardwareInfo:
+_HARDWARE_CACHE_TTL = 86400
+
+
+def _load_cached_hardware() -> HardwareInfo | None:
+    try:
+        cache_path = get_cache_dir() / "hardware_cache.json"
+        if not cache_path.exists():
+            return None
+        raw = json.loads(cache_path.read_text(encoding="utf-8"))
+        cached_at = float(raw.get("cached_at", 0.0))
+        if (time.time() - cached_at) > _HARDWARE_CACHE_TTL:
+            return None
+        hw = HardwareInfo.model_validate(raw.get("hardware") or {})
+        return refresh_drive_usage(hw)
+    except Exception:
+        return None
+
+
+def _save_cached_hardware(hw: HardwareInfo) -> None:
+    try:
+        cache_path = get_cache_dir() / "hardware_cache.json"
+        payload = {"cached_at": time.time(), "hardware": hw.model_dump()}
+        cache_path.write_text(json.dumps(payload, indent=2), encoding="utf-8")
+    except Exception:
+        pass
+
+
+def detect_hardware_fast() -> HardwareInfo:
+    cached = _load_cached_hardware()
+    if cached is not None:
+        return cached
+    return HardwareInfo(
+        cpu_count=os.cpu_count() or 8,
+        ram_total_gb=_get_ram_total_gb(),
+        drives=_fallback_drives(),
+        interfaces=[],
+        primary_link_mbps=1000,
+        suggested_staging_path="",
+    )
+
+
+def detect_hardware(use_cache: bool = False) -> HardwareInfo:
+    if use_cache:
+        cached = _load_cached_hardware()
+        if cached is not None:
+            return cached
+
     cpu_count = os.cpu_count() or 8
     ram_total_gb = _get_ram_total_gb()
-    drives, ifaces = _probe_windows_hardware()
+    drives, ifaces = _probe_windows_hardware(timeout=12.0)
 
     physical_ifaces = [
         i for i in ifaces
@@ -266,7 +313,7 @@ def detect_hardware() -> HardwareInfo:
     speeds = [i.link_speed_mbps for i in physical_ifaces if i.link_speed_mbps > 0]
     primary_link_mbps = max(speeds) if speeds else 1000
 
-    return HardwareInfo(
+    hw = HardwareInfo(
         cpu_count=cpu_count,
         ram_total_gb=ram_total_gb,
         drives=drives,
@@ -274,6 +321,9 @@ def detect_hardware() -> HardwareInfo:
         primary_link_mbps=primary_link_mbps,
         suggested_staging_path=suggest_staging_path(drives),
     )
+    if drives or ifaces:
+        _save_cached_hardware(hw)
+    return hw
 
 
 def refresh_drive_usage(hw: HardwareInfo) -> HardwareInfo:
