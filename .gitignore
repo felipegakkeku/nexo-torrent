@@ -16,6 +16,9 @@ desktop/out/
 # Logs e temporarios
 *.log
 tmp/
+dist/
+build/
+*.spec
 .env
 .env.local
 desktop/.nexo-runtime.json

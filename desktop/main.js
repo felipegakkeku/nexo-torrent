@@ -8,6 +8,7 @@ const path = require('path');
 
 const ROOT_DIR = path.resolve(__dirname, '..');
 const ENGINE_DIR = path.join(ROOT_DIR, 'engine');
+const ENGINE_BIN = path.join(ENGINE_DIR, 'nexo-engine', 'nexo-engine.exe');
 const PYTHON_EXE = path.join(ENGINE_DIR, '.venv', 'Scripts', 'python.exe');
 const ENGINE_ENTRY = path.join(ENGINE_DIR, 'main.py');
 const UI_INDEX = path.join(ROOT_DIR, 'ui', 'dist', 'index.html');
@@ -161,23 +162,25 @@ function httpPost(url, headers = {}) {
 }
 
 async function startEngine() {
-  if (!fs.existsSync(PYTHON_EXE)) {
-    throw new Error(`Python venv não encontrado em: ${PYTHON_EXE}`);
+  const useFrozenEngine = fs.existsSync(ENGINE_BIN);
+  if (!useFrozenEngine && !fs.existsSync(PYTHON_EXE)) {
+    throw new Error(`Motor não encontrado em ${ENGINE_BIN} nem em ${PYTHON_EXE}`);
   }
   enginePort = await resolveEnginePort();
   engineToken = crypto.randomBytes(24).toString('hex');
 
+  const baseArgs = [
+    '--host', '127.0.0.1',
+    '--port', String(enginePort),
+    '--token', engineToken,
+    '--parent-pid', String(process.pid),
+  ];
+
   engineProc = spawn(
-    PYTHON_EXE,
-    [
-      ENGINE_ENTRY,
-      '--host', '127.0.0.1',
-      '--port', String(enginePort),
-      '--token', engineToken,
-      '--parent-pid', String(process.pid),
-    ],
+    useFrozenEngine ? ENGINE_BIN : PYTHON_EXE,
+    useFrozenEngine ? baseArgs : [ENGINE_ENTRY, ...baseArgs],
     {
-      cwd: ENGINE_DIR,
+      cwd: useFrozenEngine ? path.dirname(ENGINE_BIN) : ENGINE_DIR,
       windowsHide: true,
       stdio: ['ignore', 'pipe', 'pipe'],
     }

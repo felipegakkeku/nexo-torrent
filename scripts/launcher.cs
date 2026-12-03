@@ -68,9 +68,10 @@ internal static class Program
         string electronExe = Path.Combine(desktopDir, "node_modules", "electron", "dist", "electron.exe");
         string mainJs = Path.Combine(desktopDir, "main.js");
         string uiIndex = Path.Combine(rootDir, "ui", "dist", "index.html");
+        string frozenEngineExe = Path.Combine(rootDir, "engine", "nexo-engine", "nexo-engine.exe");
         string pythonExe = Path.Combine(rootDir, "engine", ".venv", "Scripts", "python.exe");
 
-        string[] required = { electronExe, mainJs, uiIndex, pythonExe };
+        string[] required = { electronExe, mainJs, uiIndex };
         foreach (string path in required)
         {
             if (!File.Exists(path))
@@ -83,6 +84,17 @@ internal static class Program
                 );
                 return 1;
             }
+        }
+
+        if (!File.Exists(frozenEngineExe) && !File.Exists(pythonExe))
+        {
+            MessageBox.Show(
+                "Motor do Nexo Torrent não encontrado em:\n" + frozenEngineExe + "\nnem em:\n" + pythonExe + "\n\nExecute scripts\\setup.ps1 antes de iniciar.",
+                "Nexo Torrent",
+                MessageBoxButtons.OK,
+                MessageBoxIcon.Error
+            );
+            return 1;
         }
 
         var argBuilder = new StringBuilder();

@@ -72,6 +72,10 @@ Pré-requisitos: **Python 3.13+** e **Node.js 20+** no Windows.
    powershell -ExecutionPolicy Bypass -File .\scripts\start.ps1
    ```
    Como alternativa de script silencioso, também há `NexoTorrent.vbs`.
+   Para gerar um pacote ZIP 100% portátil para outros PCs Windows (sem precisar de Python nem Node.js instalados), execute:
+   ```powershell
+   powershell -ExecutionPolicy Bypass -File .\scripts\build-portable-zip.ps1
+   ```
 3. Modo desenvolvimento (hot reload da UI + Electron):
    ```powershell
    powershell -ExecutionPolicy Bypass -File .\scripts\dev.ps1
