@@ -53,38 +53,46 @@ Medições executadas na suíte reproduzível em [scripts/benchmark.py](scripts/
 
 ## Arquitetura do projeto
 
-- `engine/`: motor C++ `libtorrent 2.1.1` (via Python 3.13) + servidor local FastAPI/WebSocket em `127.0.0.1` autenticado por token efêmero e watchdog de processo pai.
+- `engine/`: motor C++ `libtorrent 2.1+` (via Python 3.11+) + servidor local FastAPI/WebSocket em `127.0.0.1` autenticado por token efêmero e watchdog de processo pai.
 - `ui/`: interface desktop React 19 + Vite + TypeScript seguindo os tokens canônicos **NEXO Mineral** (`DM Sans`, `Sora`, `JetBrains Mono`), com gráfico de banda SVG, inspetor ao vivo, mapa de peças em Canvas e apoio via Pix offline.
 - `desktop/`: shell Electron com barra integrada, bandeja do sistema, notificações nativas, captura de `magnet:` e `.torrent`, e encerramento gracioso salvando `.fastresume`.
-- `scripts/`: scripts idempotentes de setup, execução, benchmark e integração reversível com o Registro do Windows (`HKCU`).
+- `scripts/`: scripts idempotentes de setup, execução, empacotamento portátil (`build-launcher.ps1`, `build-portable-zip.ps1`), benchmark e integração reversível com o Registro do Windows (`HKCU`).
 
-## Instalação e execução
+## Como usar
 
-Pré-requisitos: **Python 3.13+** e **Node.js 20+** no Windows.
+### Opção 1: Pacote portátil (Windows 10/11 64-bit, sem instalar Python nem Node.js)
 
-1. Setup completo (venv Python, ícones Orbe NEXO Mineral, dependências da UI, Electron e launcher `NexoTorrent.exe`):
+1. Baixe o arquivo `NexoTorrent-v1.1.2-win64-portable.zip` (da aba Releases ou enviado diretamente) e extraia para a pasta que preferir.
+2. Abra `NexoTorrent.exe` dentro da pasta extraída (`NexoTorrent\`).
+3. *(Opcional)* No aplicativo, acesse **Configurações > Integração Windows** para associar links `magnet:` e arquivos `.torrent` ao Nexo Torrent (sem exigir administrador).
+
+> Nota: Por ser um projeto open source sem certificado pago de assinatura de código, o Windows SmartScreen pode exibir um aviso na primeira execução. Clique em **Mais informações > Executar assim mesmo**.
+
+### Opção 2: A partir do código-fonte (desenvolvimento e build próprio)
+
+Pré-requisitos: **Python 3.11+** (instalador oficial ou standalone; evitar a versão da Microsoft Store) e **Node.js 20+** no Windows.
+
+1. Setup completo (venv Python, ícones Orbe NEXO Mineral, build da UI, Electron e launcher `NexoTorrent.exe`):
    ```powershell
    powershell -ExecutionPolicy Bypass -File .\scripts\setup.ps1
    ```
-2. Iniciar aplicativo desktop:
-   Abra diretamente pelo executável nativo `NexoTorrent.exe` (gerado no setup ou via `powershell -ExecutionPolicy Bypass -File .\scripts\build-launcher.ps1 -CreateShortcuts`), ou execute:
+2. Abrir o aplicativo: clique duas vezes em `NexoTorrent.exe` na raiz do projeto (ou execute `powershell -ExecutionPolicy Bypass -File .\scripts\start.ps1`). Para criar atalhos na Área de Trabalho e no Menu Iniciar:
    ```powershell
-   powershell -ExecutionPolicy Bypass -File .\scripts\start.ps1
+   powershell -ExecutionPolicy Bypass -File .\scripts\build-launcher.ps1 -CreateShortcuts
    ```
-   Como alternativa de script silencioso, também há `NexoTorrent.vbs`.
-   Para gerar um pacote ZIP 100% portátil para outros PCs Windows (sem precisar de Python nem Node.js instalados), execute:
+3. Gerar o ZIP portátil autossuficiente (`dist\NexoTorrent-v1.1.2-win64-portable.zip`) para enviar a outras pessoas:
    ```powershell
    powershell -ExecutionPolicy Bypass -File .\scripts\build-portable-zip.ps1
    ```
-3. Modo desenvolvimento (hot reload da UI + Electron):
+4. Modo desenvolvimento (hot reload da UI + Electron):
    ```powershell
    powershell -ExecutionPolicy Bypass -File .\scripts\dev.ps1
    ```
-4. Rodar suíte de testes (`pytest`):
+5. Rodar suíte de testes (`pytest`):
    ```powershell
    .\engine\.venv\Scripts\python.exe -m pytest -v .\engine\tests\test_engine.py
    ```
-5. Rodar suíte de benchmarks comparativos:
+6. Rodar suíte de benchmarks comparativos:
    ```powershell
    .\engine\.venv\Scripts\python.exe .\scripts\benchmark.py --scenarios all --size-mb 512 --live-seconds 25
    ```
